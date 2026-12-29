@@ -1,6 +1,6 @@
 // Offline-Betrieb: erst Netz, sonst Zwischenspeicher
-const NAME = 'faulpelz-1';
-const DATEIEN = ['./', 'index.html', 'style.css?v=1', 'app.js?v=1', 'logik.js?v=1', 'faultier.js?v=1', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const NAME = 'faulpelz-2';
+const DATEIEN = ['./', 'index.html', 'style.css?v=2', 'app.js?v=2', 'logik.js?v=2', 'faultier.js?v=2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(n => n.startsWith('faulpelz-') && n !== NAME).map(n => caches.delete(n))))

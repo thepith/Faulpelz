@@ -58,3 +58,16 @@ test('Import prüft Daten', () => {
   const z = L.pruefe({ gewohnheiten: [{ id: 'a', name: 'x', art: 'quatsch', ziel: -3 }, { id: '"><b', name: 'y' }], log: { a: { [H]: 1, '2026-13-40': 1, '2026-12-01': 'p', '2026-12-02': -1 } } }, H);
   assert.equal(z.gewohnheiten.length, 1); assert.deepEqual(z.log.a, { [H]: 1, '2026-12-01': 'p' }); assert.equal(z.gewohnheiten[0].ziel, 1);
 });
+
+test('Wochenrückblick', () => {
+  const SO = '2027-01-03', MO = '2026-12-28';
+  assert.equal(L.rueckblickWoche(H), '2026-12-21'); assert.equal(L.rueckblickWoche(SO), MO); assert.equal(L.rueckblickWoche('2027-01-04'), MO);
+  let [z, h] = bau({}, jeden(MO, '2027-01-02')), b = L.bilanz(z, h, MO, SO);
+  assert.deepEqual([b.n, b.soll, b.offen, b.gut], [6, 6, true, true]);
+  b = L.bilanz(z, h, MO, '2027-01-04'); assert.deepEqual([b.n, b.soll, b.offen], [6, 7, false]); assert.ok(b.plus > 0);
+  [z, h] = bau({ art: 'woche' }); b = L.bilanz(z, h, MO, SO); assert.deepEqual([b.n, b.soll, b.offen], [0, 1, true]);
+  b = L.bilanz(z, h, MO, '2027-01-05'); assert.deepEqual([b.offen, b.gut], [false, false]);
+  [z, h] = bau({ art: 'intervall', alle: 14 }, { '2026-12-27': 1 }); assert.equal(L.bilanz(z, h, MO, SO), null);
+  [z, h] = bau({ start: '2027-01-05' }); assert.equal(L.bilanz(z, h, MO, '2027-01-05'), null);
+  [z, h] = bau({}, {}, jeden(MO, SO)); assert.equal(L.bilanz(z, h, MO, '2027-01-05'), null);
+});

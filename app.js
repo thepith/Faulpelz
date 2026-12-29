@@ -1,5 +1,5 @@
-import * as L from './logik.js?v=1';
-import { faultier, TIERE } from './faultier.js?v=1';
+import * as L from './logik.js?v=2';
+import { faultier, TIERE } from './faultier.js?v=2';
 
 const KEY = 'faulpelz', $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -85,7 +85,9 @@ function seiteHeute() {
   const faul = !!z.faul[tag], monat = Object.keys(z.faul).filter(t => t.startsWith(tag.slice(0, 7))).length;
   const titel = tag === jetzt ? 'Heute' : tag === L.plus(jetzt, -1) ? 'Gestern' : datum(tag, { weekday: 'long' });
   const ruhig = !g.heute.length && !faul;
+  const rw = L.rueckblickWoche(jetzt), frisch = tag === jetzt && [6, 0].includes(L.wochentag(jetzt)) && z.gesehen !== rw && hatRueckblick(rw);
   return kopfzeile(titel, lang(tag)) + `<div class="tage">${streifen}</div>`
+    + (frisch ? `<button class="karte vorlage einladung f0" data-a="rueckblick"><div class="bild">${faultier('allgemein', 'wach')}</div><span class="info"><b>Dein Wochenrückblick ist da</b><span>Kurz schauen, wie es lief</span></span></button>` : '')
     + (ruhig ? `<div class="leerbild" style="width:130px">${faultier('ruhe', 'wach')}</div><p class="mitte"><b>${g.woche.length ? 'Heute muss nichts mehr.' : 'Alles erledigt. Zeit zum Abhängen.'}</b></p>` : '')
     + block('Dran', 'heute') + block('Irgendwann diese Woche', 'woche') + block('Erledigt', 'fertig') + block('Pause', 'pause') + block('Gerade nicht dran', 'spaeter')
     + `<div style="margin-top:22px"><button class="knopf zart" data-a="faul" aria-pressed="${faul}">${faul ? 'Fauler Tag ist an. Doch weitermachen?' : 'Fauler Tag: heute zählt nichts'.replace('heute', tag === jetzt ? 'heute' : 'dieser Tag')}</button><p class="mitte leise klein">${monat === 1 ? '1 fauler Tag' : `${monat} faule Tage`} in diesem Monat</p></div>`;
@@ -107,13 +109,37 @@ function seiteLiegt() {
   return kopf + (viel.length ? '<h2>Kommt zu kurz</h2>' + viel.map(karte).join('') : '') + (wenig.length ? '<h2>Ab und zu ausgelassen</h2>' + wenig.map(karte).join('') : '');
 }
 
+const hatRueckblick = m => aktiv().some(h => L.bilanz(z, h, m, jetzt));
+function blattRueckblick() {
+  const m = blatt.m, so = L.plus(m, 6), laeuft = so >= jetzt, letzte = L.rueckblickWoche(jetzt);
+  const alle = aktiv().map(h => ({ h, b: L.bilanz(z, h, m, jetzt) })).filter(x => x.b);
+  const offen = alle.filter(x => x.b.offen), gut = alle.filter(x => !x.b.offen && x.b.gut), kurz = alle.filter(x => !x.b.offen && !x.b.gut).sort((a, b) => a.b.n / a.b.soll - b.b.n / b.b.soll);
+  const summe = w => aktiv().reduce((s, h) => s + (L.bilanz(z, h, w, jetzt)?.n || 0), 0), n = summe(m), alt = summe(L.plus(m, -7));
+  const faul = Array.from({ length: 7 }, (_, i) => L.plus(m, i)).filter(t => z.faul[t]).length;
+  const top = [...alle].sort((a, b) => b.b.plus - a.b.plus)[0];
+  const satz = !n ? 'Eine Woche zum Ausruhen. Neue Woche, neuer Ast.' : kurz.length > gut.length + offen.length ? 'Eine gemächliche Woche. Jedes Mal hat trotzdem gezählt.' : kurz.length ? 'Ordentlich geklettert, mit ein paar Pausen.' : 'Eine richtig gute Woche.';
+  const text = ({ h, b }) => { const s = Math.max(b.soll, b.n); return h.art === 'intervall' ? (b.n ? 'Erledigt' : b.offen ? 'Fällig' : 'War fällig') : b.soll ? `${b.n} von ${s} Mal` : 'Heute zum ersten Mal'; };
+  const zeile = x => `<div class="karte f${x.h.farbe}">${bild(x.h, x.b.offen ? 'muede' : x.b.gut ? 'wach' : 'schlaf')}<button class="info" data-a="detail" data-id="${x.h.id}"><b>${esc(x.h.name)}</b><span>${text(x)}${x.b.plus > 0 ? `, Stärke +${x.b.plus}` : ''}</span></button>${x.b.offen ? knopf(x.h, jetzt) : ''}</div>`;
+  const block = (t, l) => l.length ? `<h2>${t}</h2>${l.map(zeile).join('')}` : '';
+  const pfeil = (k, um, d, aus) => `<button class="rund" data-a="woche" data-n="${k}" aria-label="${um}" ${aus ? 'disabled style="opacity:.3"' : ''}>${I(d, 2.8)}</button>`;
+  const kurzDatum = t => datum(t, { day: 'numeric', month: 'short' });
+  const schwer = kurz.find(x => x.b.soll && x.b.n / x.b.soll < .5);
+  return blattKopf('Wochenrückblick') + `<div class="kopf">${pfeil(-7, 'Vorige Woche', '<path d="M15 5l-7 7 7 7"/>', !hatRueckblick(L.plus(m, -7)))}<b class="mitte">${kurzDatum(m)} bis ${kurzDatum(so)}</b>${pfeil(7, 'Nächste Woche', '<path d="M9 5l7 7-7 7"/>', m >= letzte)}</div>
+  <div class="leerbild" style="width:140px">${faultier('allgemein', n ? 'wach' : 'schlaf')}</div><p class="mitte"><b>${satz}</b></p>
+  <div class="zahlen"><div><b>${n}×</b>abgehakt</div><div><b>${alt}×</b>in der Woche davor</div><div><b>${faul}</b>${faul === 1 ? 'fauler Tag' : 'faule Tage'}</div></div>
+  ${top && top.b.plus > 0 ? `<p class="mitte leise">Am weitesten geklettert: ${esc(top.h.name)}</p>` : ''}
+  ${block('Geht heute noch', offen)}${block('Lief gut', gut)}${block('Kam zu kurz', kurz)}
+  ${schwer ? `<p class="leise" style="margin-top:14px">${esc(schwer.h.name)} war gerade viel? Seltener ist auch gut.</p><button class="knopf zart" data-a="bearbeiten" data-id="${schwer.h.id}">Rhythmus ändern</button>` : ''}
+  <div style="margin-top:16px"><button class="knopf" data-a="zu">${laeuft ? 'Schönen Sonntag' : 'Weiter geht’s'}</button></div>`;
+}
+
 function seiteBaum() {
   const hs = aktiv();
   if (!hs.length) return kopfzeile('Baum') + `<div class="leerbild">${faultier('allgemein', 'muede')}</div><p class="mitte leise">Lege eine Gewohnheit an, dann klettert hier dein erstes Faultier.</p>`;
   return kopfzeile('Baum', 'Mit jedem Mal klettern sie höher.') + `<div class="wald">` + hs.map(h => {
     const s = L.staerke(z, h, jetzt), r = L.rueckstand(z, h, jetzt);
     return `<button class="baum" data-a="detail" data-id="${h.id}" aria-label="${esc(h.name)}, Stärke ${s} Prozent"><span class="stamm"><span class="sitz" style="--s:${s}">${faultier(h.tier, L.erledigt(z, h, jetzt) ? 'wach' : r && r.anteil >= .5 ? 'schlaf' : 'muede')}</span></span><b>${s} %</b><em>${esc(h.name)}</em></button>`;
-  }).join('') + `</div><h2>So wird geklettert</h2><p class="leise">Die Stärke zeigt, wie fest eine Gewohnheit sitzt. Sie wächst langsam und sinkt bei Lücken nur ein wenig. Ein verpasster Tag wirft dich also nie auf null zurück.</p>`;
+  }).join('') + `</div>${hatRueckblick(L.rueckblickWoche(jetzt)) ? '<button class="knopf zart" style="margin-top:16px" data-a="rueckblick">Wochenrückblick ansehen</button>' : '<p class="leise klein" style="margin-top:16px">Deinen ersten Wochenrückblick gibt es am Sonntag.</p>'}<h2>So wird geklettert</h2><p class="leise">Die Stärke zeigt, wie fest eine Gewohnheit sitzt. Sie wächst langsam und sinkt bei Lücken nur ein wenig. Ein verpasster Tag wirft dich also nie auf null zurück.</p>`;
 }
 
 function zeichne() {
@@ -132,12 +158,13 @@ function zeichne() {
 const blattKopf = t => `<header class="kopf"><h1>${t}</h1><button class="rund" data-a="zu" aria-label="Schließen">${ZU}</button></header>`;
 function zeigeBlatt(oben) {
   const d = $('#blatt'), y = d.scrollTop;
-  d.innerHTML = `<div class="innen">${{ detail: blattDetail, form: blattForm, menue: blattMenue }[blatt.art]()}</div>`;
+  d.innerHTML = `<div class="innen">${{ detail: blattDetail, rueckblick: blattRueckblick, form: blattForm, menue: blattMenue }[blatt.art]()}</div>`;
   if (!d.open) d.showModal();
   d.scrollTop = oben ? 0 : y;
 }
-const zu = () => $('#blatt').close();
-$('#blatt').addEventListener('close', () => { blatt = null; zeichne(); });
+const fertig = () => { if (blatt && !$('#blatt').open) { blatt = null; zeichne(); } };
+const zu = () => { $('#blatt').close(); fertig(); };
+$('#blatt').addEventListener('close', fertig); // auch bei Escape oder Zurück-Geste
 $('#blatt').addEventListener('click', e => { if (e.target.id === 'blatt') zu(); });
 
 function blattDetail() {
@@ -195,6 +222,8 @@ const AKTION = {
   neu: () => oeffne({ art: 'form', f: fuelle({ farbe: z.gewohnheiten.length % 8 }) }),
   vorlage: d => oeffne({ art: 'form', f: fuelle(VORLAGEN[d.i]) }),
   bearbeiten: d => oeffne({ art: 'form', f: structuredClone(finde(d.id)) }),
+  rueckblick: () => { const m = L.rueckblickWoche(jetzt); z.gesehen = m; sichern(); oeffne({ art: 'rueckblick', m }); },
+  woche: d => { blatt.m = L.plus(blatt.m, +d.n); zeigeBlatt(true); },
   menue: () => oeffne({ art: 'menue' }),
   zu,
   feld: d => { const f = blatt.f; if (d.k === 'tier' && !f.name.trim() && d.v !== 'allgemein') f.name = TIERE[d.v].name; f[d.k] = d.v; zeigeBlatt(); },
@@ -227,7 +256,7 @@ $('#datei').addEventListener('change', async e => {
   try {
     const n = L.pruefe(JSON.parse(await d.text()), jetzt);
     if (z.gewohnheiten.length && !confirm(`Die Sicherung enthält ${n.gewohnheiten.length} Gewohnheiten und ersetzt alles, was jetzt in der App steht. Einspielen?`)) return;
-    z = n; sichern(); liste = null; tag = jetzt; zu(); melde('Sicherung eingespielt.');
+    z = n; sichern(); liste = null; tag = jetzt; zu(); zeichne(); melde('Sicherung eingespielt.');
   } catch { melde('Diese Datei ist keine Faulpelz-Sicherung.'); }
 });
 function tagwechsel() { const h = heute(); if (h === jetzt) return; if (tag === jetzt || tag < L.plus(h, -6)) tag = h; jetzt = h; liste = null; if (!blatt) zeichne(); }

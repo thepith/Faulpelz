@@ -32,12 +32,12 @@ export function stand(z, h, t) {
 }
 
 // Stärke 0–100: steigt mit jedem Mal, sinkt bei Lücken nur langsam. Pausen zählen nicht.
-export function staerke(z, h, heute) {
+export function staerke(z, h, heute, ende = heute) {
   let s = 0;
   const schritt = (w, halb) => { const m = 0.5 ** (1 / halb); s = s * m + w * (1 - m); };
   const jeWoche = h.art === 'woche' ? h.mal : 7 / h.alle, halb = 10 * Math.sqrt(7 / jeWoche);
   let letzter = null;
-  for (let t = beginn(z, h); t <= heute; t = plus(t, 1)) {
+  for (let t = beginn(z, h); t <= ende; t = plus(t, 1)) {
     const ok = erledigt(z, h, t);
     if (ok) letzter = t;
     if (pause(z, h, t)) continue;
@@ -82,6 +82,30 @@ export function rueckstand(z, h, heute) {
   return weg ? { anteil: weg / soll, text: `${weg} von ${soll} Mal ausgelassen` } : null;
 }
 
+// Letzte Woche, auf die man zurückblicken kann: sonntags die laufende, sonst die vorige.
+export const rueckblickWoche = heute => wochentag(heute) === 6 ? montag(heute) : plus(montag(heute), -7);
+// Bilanz einer Woche ab Montag m. null = in dieser Woche nicht dran.
+// offen = heute noch zu schaffen; ein offener heutiger Tag zählt nicht als ausgelassen.
+export function bilanz(z, h, m, heute) {
+  const so = plus(m, 6), ab = beginn(z, h), tage = Array.from({ length: 7 }, (_, i) => plus(m, i)).filter(t => t >= ab && t <= heute);
+  if (!tage.length) return null;
+  const n = tage.filter(t => erledigt(z, h, t)).length, laeuft = so >= heute;
+  const heuteFrei = laeuft && !erledigt(z, h, heute) && !pause(z, h, heute);
+  let soll, offen = false;
+  if (h.art === 'woche') {
+    soll = Math.min(h.mal, tage.filter(t => !pause(z, h, t)).length); offen = heuteFrei && n < soll;
+  } else if (h.art === 'intervall') {
+    const faellig = faelligAm(z, h, so) <= so && !tage.every(t => pause(z, h, t));
+    soll = n || (faellig ? 1 : 0); offen = heuteFrei && !n && faellig;
+  } else {
+    const plan = tage.filter(t => geplant(h, t) && !pause(z, h, t));
+    offen = heuteFrei && geplant(h, heute); soll = plan.length - (offen ? 1 : 0);
+  }
+  if (!soll && !n && !offen) return null;
+  const plusStaerke = staerke(z, h, laeuft ? heute : plus(so, 1), laeuft ? heute : so) - staerke(z, h, m, plus(m, -1));
+  return { n, soll, offen, gut: n >= soll * 0.8, plus: plusStaerke };
+}
+
 export const vorWieLange = (t, heute) => {
   if (!t) return 'Noch nie gemacht';
   const d = abstand(t, heute);
@@ -116,6 +140,7 @@ export function pruefe(roh, heute) {
     const l = z.log[g.id] = {}, alt = (roh.log || {})[g.id] || {};
     for (const t in alt) if (istTag(t) && (alt[t] === 'p' || (Number.isFinite(alt[t]) && alt[t] > 0))) l[t] = alt[t];
   }
+  if (istTag(roh.gesehen)) z.gesehen = roh.gesehen;
   for (const t in roh.faul || {}) if (istTag(t) && roh.faul[t]) z.faul[t] = true;
   return z;
 }

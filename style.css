@@ -39,6 +39,7 @@ svg.tier{display:block;width:100%;height:auto}
 .knopf+.knopf{margin-top:9px}
 .leerbild{width:190px;margin:12px auto 4px}
 .mitte{text-align:center}
+.einladung{margin:12px 0 0;box-shadow:inset 0 0 0 2px var(--gruen)}
 .liegt{display:block;padding:12px}.liegt .oben{display:flex;gap:12px;align-items:center}
 .punkte{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
 .punkt{font-size:13px;color:var(--leise);text-align:center;min-height:56px}
