@@ -47,15 +47,13 @@ svg.tier{display:block;width:100%;height:auto}
 .punkt svg{width:18px;height:18px}
 .ok i{background:var(--f);color:#fff}.fehlt i{box-shadow:inset 0 0 0 2.5px var(--rot);color:var(--rot)}.offen i{box-shadow:inset 0 0 0 2.5px var(--linie)}.frei i{background:var(--tief)}.pause i{background:var(--tief);color:var(--leise)}
 .text{color:var(--gruen);font-weight:700;min-height:44px;padding:0 6px}
-.wald{display:flex;overflow-x:auto;margin:0 -16px;padding:0 10px 8px;scrollbar-width:none;background:linear-gradient(var(--laub) 0 26px,transparent 26px)}
-.wald::-webkit-scrollbar{display:none}
-.baum{flex:1 0 98px;max-width:150px;position:relative;text-align:center}
-.stamm{position:relative;height:350px;display:block}
-.stamm::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:15px;margin-left:-7.5px;background:var(--holz);border-radius:0 0 5px 5px}
-.stamm::after{content:"";position:absolute;left:-8px;right:-8px;top:-24px;height:78px;border-radius:50%;background:radial-gradient(circle at 30% 60%,var(--laub2) 0 22px,transparent 23px),radial-gradient(circle at 68% 70%,var(--laub2) 0 18px,transparent 19px),var(--laub)}
-.sitz{position:absolute;left:50%;width:88px;margin-left:-44px;bottom:calc(var(--s)*2.1px);transition:bottom .6s;z-index:1}
-.sitz::after{content:"";display:block;height:9px;margin:-7px 4px 0;border-radius:5px;background:var(--holz)}
-.baum b{display:block;font-size:20px;margin-top:8px}.baum em{font-style:normal;font-size:14px;line-height:1.2;display:block;padding:0 4px;overflow-wrap:anywhere;color:var(--leise)}
+.baum{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0 -10px 22px}
+.baum>svg{position:absolute;inset:0 0 auto;width:100%;height:400px}
+.stamm{fill:var(--holz)}.aeste path{fill:none;stroke:var(--holz);stroke-linecap:round}.aeste .blatt{fill:var(--laub2);stroke:none}.krone{fill:var(--laub)}.licht{fill:var(--laub2)}.wiese{fill:var(--laub);opacity:.45}
+.platz{position:relative;grid-row:1;min-width:0;text-align:center;display:flex;flex-direction:column}
+.luft{display:block;position:relative;height:400px;flex:none}
+.sitz{position:absolute;left:50%;width:min(100%,86px);transform:translateX(-50%)}.sitz svg{margin-bottom:-4%}
+.platz b{font-size:18px;margin-top:6px}.platz em{font-style:normal;font-size:13px;line-height:1.2;padding:0 2px;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;color:var(--leise)}
 #leiste{position:fixed;inset:auto 0 0;background:var(--karte);border-top:1px solid var(--linie);display:flex;justify-content:center;padding:5px 6px calc(env(safe-area-inset-bottom) + 5px);z-index:5}
 #leiste button{flex:1;max-width:200px;min-height:52px;font-size:13px;color:var(--leise);font-weight:600;border-radius:14px;position:relative}
 #leiste svg{display:block;width:25px;height:25px;margin:0 auto 1px}

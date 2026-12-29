@@ -1,5 +1,5 @@
-import * as L from './logik.js?v=2';
-import { faultier, TIERE } from './faultier.js?v=2';
+import * as L from './logik.js?v=3';
+import { faultier, TIERE } from './faultier.js?v=3';
 
 const KEY = 'faulpelz', $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -133,20 +133,35 @@ function blattRueckblick() {
   <div style="margin-top:16px"><button class="knopf" data-a="zu">${laeuft ? 'Schönen Sonntag' : 'Weiter geht’s'}</button></div>`;
 }
 
+// Ein Baum für bis zu fünf Faultiere. Jede Spalte hat einen Ast auf Höhe der Stärke.
+const PLAETZE = [[], [2], [1, 3], [1, 2, 3], [0, 1, 3, 4], [0, 1, 2, 3, 4]];
+function baum(hs) {
+  const sitze = hs.map((h, i) => { const s = L.staerke(z, h, jetzt); return { h, s, p: PLAETZE[hs.length][i], unten: 32 + s * 2.3 }; });
+  const aeste = sitze.map(({ p, unten }) => {
+    const x = 50 + p * 100, y = 400 - unten, r = Math.sign(p - 2), ende = x + r * 40;
+    if (!r) return `<path d="M210 ${y + 3}Q250 ${y + 9} 290 ${y + 3}" stroke-width="10"/>`;
+    return `<path d="M250 ${y + 24}Q${250 + r * 40} ${y + 5} ${ende} ${y + 3}" stroke-width="9"/><path class="blatt" d="M${ende - r * 3} ${y + 3}q${r * 4} -15 ${r * 13} -13q${r * 1} 12 ${-r * 13} 13Z"/>`;
+  }).join('');
+  const k = (x, y, a, b) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`;
+  return `<div class="baum"><svg viewBox="0 0 500 400" preserveAspectRatio="none" aria-hidden="true">
+    <ellipse class="wiese" cx="250" cy="396" rx="245" ry="16"/><path class="stamm" d="M232 60C236 200 230 320 196 396Q250 384 304 396C270 320 264 200 268 60Z"/><g class="aeste">${aeste}</g>
+    <g class="krone">${k(250, 42, 150, 41)}${k(95, 44, 92, 36)}${k(405, 44, 92, 36)}</g><g class="licht">${k(180, 30, 52, 20)}${k(320, 38, 46, 18)}${k(78, 38, 40, 15)}${k(425, 40, 38, 14)}</g></svg>
+    ${sitze.map(({ h, s, p, unten }) => {
+      const r = L.rueckstand(z, h, jetzt), laune = L.erledigt(z, h, jetzt) ? 'wach' : r && r.anteil >= .5 ? 'schlaf' : 'muede';
+      return `<button class="platz" style="grid-column:${p + 1}" data-a="detail" data-id="${h.id}" aria-label="${esc(h.name)}, Stärke ${s} Prozent"><span class="luft"><span class="sitz" style="bottom:${unten}px">${faultier(h.tier, laune)}</span></span><b>${s} %</b><em>${esc(h.name)}</em></button>`;
+    }).join('')}</div>`;
+}
+
 function seiteBaum() {
   const hs = aktiv();
   if (!hs.length) return kopfzeile('Baum') + `<div class="leerbild">${faultier('allgemein', 'muede')}</div><p class="mitte leise">Lege eine Gewohnheit an, dann klettert hier dein erstes Faultier.</p>`;
-  return kopfzeile('Baum', 'Mit jedem Mal klettern sie höher.') + `<div class="wald">` + hs.map(h => {
-    const s = L.staerke(z, h, jetzt), r = L.rueckstand(z, h, jetzt);
-    return `<button class="baum" data-a="detail" data-id="${h.id}" aria-label="${esc(h.name)}, Stärke ${s} Prozent"><span class="stamm"><span class="sitz" style="--s:${s}">${faultier(h.tier, L.erledigt(z, h, jetzt) ? 'wach' : r && r.anteil >= .5 ? 'schlaf' : 'muede')}</span></span><b>${s} %</b><em>${esc(h.name)}</em></button>`;
-  }).join('') + `</div>${hatRueckblick(L.rueckblickWoche(jetzt)) ? '<button class="knopf zart" style="margin-top:16px" data-a="rueckblick">Wochenrückblick ansehen</button>' : '<p class="leise klein" style="margin-top:16px">Deinen ersten Wochenrückblick gibt es am Sonntag.</p>'}<h2>So wird geklettert</h2><p class="leise">Die Stärke zeigt, wie fest eine Gewohnheit sitzt. Sie wächst langsam und sinkt bei Lücken nur ein wenig. Ein verpasster Tag wirft dich also nie auf null zurück.</p>`;
+  const gruppen = []; for (let i = 0; i < hs.length; i += 5) gruppen.push(hs.slice(i, i + 5));
+  return kopfzeile('Baum', 'Mit jedem Mal klettern sie höher.') + gruppen.map(baum).join('') + `${hatRueckblick(L.rueckblickWoche(jetzt)) ? '<button class="knopf zart" style="margin-top:16px" data-a="rueckblick">Wochenrückblick ansehen</button>' : '<p class="leise klein" style="margin-top:16px">Deinen ersten Wochenrückblick gibt es am Sonntag.</p>'}<h2>So wird geklettert</h2><p class="leise">Die Stärke zeigt, wie fest eine Gewohnheit sitzt. Sie wächst langsam und sinkt bei Lücken nur ein wenig. Ein verpasster Tag wirft dich also nie auf null zurück.</p>`;
 }
 
 function zeichne() {
   const fokus = document.activeElement?.dataset, merk = fokus?.a && { ...fokus };
-  const wald = $('.wald')?.scrollLeft;
   $('#seite').innerHTML = { heute: seiteHeute, liegt: seiteLiegt, baum: seiteBaum }[reiter]();
-  if (wald && $('.wald')) $('.wald').scrollLeft = wald;
   const n = aktiv().filter(h => L.rueckstand(z, h, jetzt)).length;
   $('#leiste').innerHTML = [['heute', 'Heute', '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5.5 -6"/>'], ['liegt', 'Liegengeblieben', '<path d="M3 18h18M5 18c0-5 3-8 7-8s7 3 7 8M9 6h4l-4 0M15 3h4l-4 4h4"/>'], ['baum', 'Baum', '<path d="M12 21v-9M12 16l4-3M12 14a6 5.5 0 1 1 0-11 6 5.5 0 0 1 0 11Z"/>']]
     .map(([k, t, i]) => `<button data-a="reiter" data-k="${k}" ${k === reiter ? 'aria-current="page"' : ''}>${I(i, 2)}${t}${k === 'liegt' && n ? `<u aria-label="${n} offen">${n}</u>` : ''}</button>`).join('');
