@@ -1,5 +1,5 @@
-:root{color-scheme:light dark;--grund:#e3ecdc;--karte:#f8fbf5;--tief:#d3e0ca;--text:#1d2e24;--leise:#55685b;--gruen:#2f7148;--aufgruen:#fff;--linie:#c4d3bb;--rot:#a8362f;--holz:#8a6a4c;--laub:#5b9457;--laub2:#7db272;--misch:#fff;--anteil:62%}
-@media (prefers-color-scheme:dark){:root{--grund:#14211b;--karte:#1e2f27;--tief:#2a3e34;--text:#e7f0e6;--leise:#a3b7a9;--gruen:#83c98f;--aufgruen:#10231a;--linie:#34493e;--rot:#f09a90;--holz:#7a5e45;--laub:#3f7446;--laub2:#558e55;--misch:#1e2f27;--anteil:50%}}
+:root{color-scheme:light dark;--grund:#e3ecdc;--karte:#f8fbf5;--tief:#d3e0ca;--text:#1d2e24;--leise:#55685b;--gruen:#2f7148;--aufgruen:#fff;--linie:#c4d3bb;--rot:#a8362f;--stamm:#6b4d37;--rinde:#573d2a;--laub:#5b9457;--laub2:#7db272;--misch:#fff;--anteil:62%}
+@media (prefers-color-scheme:dark){:root{--grund:#14211b;--karte:#1e2f27;--tief:#2a3e34;--text:#e7f0e6;--leise:#a3b7a9;--gruen:#83c98f;--aufgruen:#10231a;--linie:#34493e;--rot:#f09a90;--stamm:#523b2b;--rinde:#402d20;--laub:#3f7446;--laub2:#558e55;--misch:#1e2f27;--anteil:50%}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -47,11 +47,11 @@ svg.tier{display:block;width:100%;height:auto}
 .punkt svg{width:18px;height:18px}
 .ok i{background:var(--f);color:#fff}.fehlt i{box-shadow:inset 0 0 0 2.5px var(--rot);color:var(--rot)}.offen i{box-shadow:inset 0 0 0 2.5px var(--linie)}.frei i{background:var(--tief)}.pause i{background:var(--tief);color:var(--leise)}
 .text{color:var(--gruen);font-weight:700;min-height:44px;padding:0 6px}
-.baum{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0 -10px 22px}
-.baum>svg{position:absolute;inset:0 0 auto;width:100%;height:400px}
-.stamm{fill:var(--holz)}.aeste path{fill:none;stroke:var(--holz);stroke-linecap:round}.aeste .blatt{fill:var(--laub2);stroke:none}.krone{fill:var(--laub)}.licht{fill:var(--laub2)}.wiese{fill:var(--laub);opacity:.45}
+.baum{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0 -16px 22px;padding:0 12px;overflow:hidden}
+.baum>svg{position:absolute;inset:0 0 auto;width:100%;height:420px}
+.stamm{fill:var(--stamm)}.rinde path{fill:none;stroke:var(--rinde);stroke-width:5;stroke-linecap:round}.astloch{fill:var(--rinde)}.krone{fill:var(--laub)}.licht{fill:var(--laub2)}.wiese{fill:var(--laub);opacity:.45}
 .platz{position:relative;grid-row:1;min-width:0;text-align:center;display:flex;flex-direction:column}
-.luft{display:block;position:relative;height:400px;flex:none}
+.luft{display:block;position:relative;height:420px;flex:none}
 .sitz{position:absolute;left:50%;width:min(100%,86px);transform:translateX(-50%)}.sitz svg{margin-bottom:-4%}
 .platz b{font-size:18px;margin-top:6px}.platz em{font-style:normal;font-size:13px;line-height:1.2;padding:0 2px;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;color:var(--leise)}
 #leiste{position:fixed;inset:auto 0 0;background:var(--karte);border-top:1px solid var(--linie);display:flex;justify-content:center;padding:5px 6px calc(env(safe-area-inset-bottom) + 5px);z-index:5}

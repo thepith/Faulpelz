@@ -135,7 +135,7 @@ export function pruefe(roh, heute) {
     z.gewohnheiten.push({
       id: g.id, name: g.name.slice(0, 60), tier: String(g.tier || 'allgemein'), farbe: zahl(g.farbe, 0, 7, 0), art, tage,
       mal: zahl(g.mal, 1, 7, 1), alle: zahl(g.alle, 2, 365, 7), ziel: zahl(g.ziel, 1, 999, 1), einheit: String(g.einheit || '').slice(0, 20),
-      start: istTag(g.start) ? g.start : heute, archiv: !!g.archiv
+      start: istTag(g.start) ? g.start : heute, archiv: !!g.archiv, morgens: !!g.morgens
     });
     const l = z.log[g.id] = {}, alt = (roh.log || {})[g.id] || {};
     for (const t in alt) if (istTag(t) && (alt[t] === 'p' || (Number.isFinite(alt[t]) && alt[t] > 0))) l[t] = alt[t];

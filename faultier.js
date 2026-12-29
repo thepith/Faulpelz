@@ -81,15 +81,23 @@ const kopf = laune => `<path d="M50 23Q52 13 58 20Q61 11 65 20Q71 15 70 24Z" fil
   ${augen(laune)}<ellipse cx="60" cy="55" rx="5" ry="3.4" fill="${DUNKEL}"/>${mund(laune)}`;
 const fuss = (x) => `<path d="M${x - 5} 114v4M${x} 115v4M${x + 5} 114v4" stroke="${KRALLE}" stroke-width="3" stroke-linecap="round"/><ellipse cx="${x}" cy="110" rx="11" ry="7" fill="${FELL2}"/>`;
 const rumpf = `<ellipse cx="60" cy="89" rx="30" ry="25" fill="${FELL}"/><ellipse cx="60" cy="92" rx="19" ry="18" fill="${BAUCH}"/>${fuss(44)}${fuss(76)}`;
+// Kletterhaltung: eine Hand greift nach oben, die Füße stemmen sich seitlich in die Rinde
+const beine = arm(44, 98, 24, 92, 25, 110, 200) + arm(76, 98, 96, 92, 95, 110, -20);
+const rumpfKlettert = `${beine}<ellipse cx="60" cy="86" rx="29" ry="25" fill="${FELL}"/><ellipse cx="60" cy="89" rx="18.5" ry="18" fill="${BAUCH}"/>`;
+const greift = arm(37, 80, 10, 70, 15, 26, -90);
+const hantel = `<path d="M88 78H112" stroke="#7b8794" stroke-width="5"/><g fill="#39434d"><rect x="82" y="67" width="9" height="22" rx="3"/><rect x="109" y="67" width="9" height="22" rx="3"/></g>`;
 const zzz = `<g class="zzz" transform="translate(9 0)" fill="none" stroke="#7d8fc4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M95 22h8l-8 9h8"/><path d="M107 8h6l-6 7h6"/></g>`;
 
 const koerper = (t, laune) => `${t.hinten || ''}${rumpf}${t.vorn || ''}${t.l2 || L[t.l] || ''}${t.r2 || R[t.r] || ''}${kopf(laune)}${t.kopf || ''}${t.ganzvorn || ''}`;
 
-export function faultier(art, laune = 'muede') {
+const klettert = (t, laune, sport) => `${sport ? '' : (t.hinten || '')}${rumpfKlettert}${t.vorn || ''}${greift}${sport ? hantel : ''}${sport ? R.stab : t.r2 || R[t.r] || ''}${kopf(laune)}${t.kopf || ''}`;
+
+export function faultier(art, laune = 'muede', amBaum = false) {
   const t = TIERE[art] || TIERE.allgemein;
   if (t.zu && laune === 'muede') laune = 'schlaf';
   const innen = t.paar
-    ? `<g transform="translate(-9 27) scale(.76)">${koerper({ l: 'ruhe', r: 'ruhe' }, laune)}</g><g transform="translate(43 42) scale(.64)">${koerper({ l: 'ruhe', r: 'ruhe', kopf: `<path d="M74 24l12 -8 2 12 9 6 -13 3Z" fill="#e2566b"/>` }, laune)}</g>${herz(64, 24, 1.3)}${herz(80, 12, .8, '#f08fb0')}`
-    : koerper(t, laune) + (laune === 'schlaf' && !t.zu && art !== 'sport' ? zzz : '');
+    ? amBaum ? `<g transform="translate(-9 27) scale(.76)">${klettert({ r: 'ruhe' }, laune)}</g><g transform="translate(46 30) scale(.64)">${klettert({ r: 'ruhe', kopf: `<path d="M74 24l12 -8 2 12 9 6 -13 3Z" fill="#e2566b"/>` }, laune)}</g>${herz(66, 18, 1.2)}`
+    : `<g transform="translate(-9 27) scale(.76)">${koerper({ l: 'ruhe', r: 'ruhe' }, laune)}</g><g transform="translate(43 42) scale(.64)">${koerper({ l: 'ruhe', r: 'ruhe', kopf: `<path d="M74 24l12 -8 2 12 9 6 -13 3Z" fill="#e2566b"/>` }, laune)}</g>${herz(64, 24, 1.3)}${herz(80, 12, .8, '#f08fb0')}`
+    : (amBaum ? klettert(t, laune, art === 'sport') : koerper(t, laune)) + (laune === 'schlaf' && !t.zu && (amBaum || art !== 'sport') ? zzz : '');
   return `<svg class="tier ${laune}" viewBox="-4 -5 128 128" aria-hidden="true">${innen}</svg>`;
 }
